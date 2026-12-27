@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crypto Price</title>
+    <style>
+        :root {
+            --bg: #0f1115;
+            --card: #181b20;
+            --border: #2a2f3a;
+            --text: #f3f4f6;
+            --muted: #9ca3af;
+            --accent: #3b82f6;
+            --accent-hover: #2563eb;
+            --chip-bg: #22262e;
+            --chip-hover: #2d333e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 1rem;
+        }
+
+        .container {
+            background-color: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 380px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        h1 {
+            font-size: 1.1rem;
+            font-weight: 500;
+            color: var(--muted);
+            margin-bottom: 1.25rem;
+            letter-spacing: 0.02em;
+        }
+
+        .search-box {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        input {
+            flex: 1;
+            background-color: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            color: var(--text);
+            font-size: 0.95rem;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+        }
+
+        button.primary {
+            background-color: var(--accent);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            padding: 0 1.25rem;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background-color 0.2s, transform 0.1s;
+        }
+
+        button.primary:hover {
+            background-color: var(--accent-hover);
+        }
+
+        button.primary:active {
+            transform: scale(0.97);
+        }
+
+        button.primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .quick-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chip {
+            background-color: var(--chip-bg);
+            color: var(--muted);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 0.4rem 0.75rem;
+            font-size: 0.8rem;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .chip:hover {
+            background-color: var(--chip-hover);
+            color: var(--text);
+        }
+
+        .result-area {
+            border-top: 1px solid var(--border);
+            padding-top: 1.5rem;
+            text-align: center;
+        }
+
+        .coin-label {
+            font-size: 0.85rem;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 0.4rem;
+            min-height: 1.2em;
+        }
+
+        .price-value {
+            font-size: 2.5rem;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.02em;
+        }
+
+        .error {
+            color: #ef4444;
+            font-size: 1.1rem;
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Price Lookup</h1>
+
+    <div class="search-box">
+        <input type="text" id="coin-input" placeholder="Enter coin id (e.g. bitcoin)" autocomplete="off" />
+        <button class="primary" id="search-btn" onclick="fetchPrice()">Check</button>
+    </div>
+
+    <div class="quick-buttons">
+        <button class="chip" onclick="selectCoin('bitcoin')">Bitcoin</button>
+        <button class="chip" onclick="selectCoin('ethereum')">Ethereum</button>
+        <button class="chip" onclick="selectCoin('solana')">Solana</button>
+        <button class="chip" onclick="selectCoin('dogecoin')">Dogecoin</button>
+    </div>
+
+    <div class="result-area">
+        <div class="coin-label" id="coin-label">USD</div>
+        <div class="price-value" id="price-display">—</div>
+    </div>
+</div>
+
+<script>
+    const input = document.getElementById("coin-input");
+    const searchBtn = document.getElementById("search-btn");
+    const priceDisplay = document.getElementById("price-display");
+    const coinLabel = document.getElementById("coin-label");
+
+    // Allow pressing "Enter" inside the input box
+    input.addEventListener("keydown", (event) => {
+        if (event.key === "Enter") {
+            fetchPrice();
+        }
+    });
+
+    // Quick button handler
+    function selectCoin(coinId) {
+        input.value = coinId;
+        fetchPrice();
+    }
+
+    async function fetchPrice() {
+        const coinName = input.value.trim().toLowerCase();
+        if (!coinName) return;
+
+        // UI loading state
+        searchBtn.disabled = true;
+        searchBtn.innerText = "...";
+        coinLabel.innerText = coinName;
+        priceDisplay.classList.remove("error");
+        priceDisplay.innerText = "Loading";
+
+        try {
+            // Change "/" to your public Codespaces URL if opening this file locally
+            const response = await fetch("https://super-duper-pancake-7v5pqr5596p7frr7g-8000.app.github.dev/", {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json"
+                },
+                body: JSON.stringify({ name: coinName })
+            });
+
+            if (!response.ok) {
+                throw new Error("Invalid coin");
+            }
+
+            const price = await response.json();
+
+            const formatted = Number(price).toLocaleString("en-US", {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: price < 1 ? 6 : 2
+            });
+
+            priceDisplay.innerText = formatted;
+        } catch (err) {
+            priceDisplay.classList.add("error");
+            priceDisplay.innerText = "Coin not found";
+        } finally {
+            searchBtn.disabled = false;
+            searchBtn.innerText = "Check";
+        }
+    }
+</script>
+
+</body>
+</html>
